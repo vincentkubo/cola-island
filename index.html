@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cola Island 🏝️ Mario Edition</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #5c94fc;
+  font-family: 'Courier New', monospace;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+#header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 24px;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.75);
+  border-bottom: 3px solid #e8a020;
+}
+
+#header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+#header-left h1 {
+  color: #f8d830;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-shadow: 2px 2px 0 #b06000;
+}
+
+#header-left .island-info {
+  color: #f8f8f8;
+  font-size: 11px;
+}
+
+#controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.toggle-container {
+  display: flex;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 4px;
+  padding: 2px;
+  border: 2px solid #e8a020;
+}
+
+.toggle-btn {
+  padding: 5px 12px;
+  border: none;
+  background: transparent;
+  color: #f8d830;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+
+.toggle-btn.active {
+  background: #e04020;
+  color: #fff;
+  box-shadow: inset 0 -2px 0 #a02010;
+}
+
+.toggle-btn:hover:not(.active) {
+  background: rgba(232, 160, 32, 0.2);
+}
+
+.share-btn {
+  padding: 5px 12px;
+  border: 2px solid #48b848;
+  background: #48b848;
+  color: #fff;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 4px;
+  margin-left: 8px;
+  box-shadow: inset 0 -2px 0 #288828;
+}
+
+.share-btn:hover {
+  background: #58d858;
+}
+
+#canvas-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-top: 52px;
+}
+
+canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+}
+
+#overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 150;
+}
+
+#info-card {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  background: #000;
+  border: 4px solid #e8a020;
+  border-radius: 4px;
+  padding: 24px;
+  min-width: 300px;
+  max-width: 380px;
+  z-index: 200;
+  color: #f8f8f8;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.7), 0 0 0 2px #000;
+  opacity: 0;
+  transition: all 0.2s ease;
+}
+
+#info-card.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+#info-card .card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+#info-card .card-icon-wrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 4px;
+  background: #1a1a1a;
+  border: 2px solid #e8a020;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#info-card .card-icon-wrap canvas {
+  image-rendering: pixelated;
+}
+
+#info-card h3 {
+  color: #f8d830;
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 1px 1px 0 #805000;
+}
+
+#info-card .card-tag {
+  display: inline-block;
+  font-size: 10px;
+  color: #fff;
+  background: #e04020;
+  padding: 2px 8px;
+  border-radius: 2px;
+  margin-top: 4px;
+}
+
+#info-card p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #d0d0d0;
+  white-space: pre-line;
+}
+
+#info-card .close-btn {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  color: #888;
+  cursor: pointer;
+  font-size: 16px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.2s;
+}
+
+#info-card .close-btn:hover {
+  color: #f8d830;
+  background: rgba(248, 216, 48, 0.1);
+}
+
+#toast {
+  display: none;
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #000;
+  border: 2px solid #e8a020;
+  color: #f8d830;
+  padding: 8px 18px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  z-index: 300;
+  animation: fadeInUp 0.3s ease;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+#view-hint {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255,255,255,0.6);
+  font-size: 11px;
+}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-left">
+    <h1>★ VINCENT'S ISLAND ★</h1>
+    <span class="island-info">WORLD 1-1 · <span id="exhibit-count">4</span> ITEMS</span>
+  </div>
+  <div id="controls">
+    <div class="toggle-container">
+      <button class="toggle-btn active" id="btn-outer" onclick="switchView('outer')">🌏 外岛</button>
+      <button class="toggle-btn" id="btn-inner" onclick="switchView('inner')">🏠 内岛</button>
+    </div>
+    <button class="share-btn" onclick="shareIsland()">1UP 分享</button>
+  </div>
+</div>
+
+<div id="canvas-container">
+  <canvas id="island"></canvas>
+</div>
+
+<div id="overlay" onclick="closeCard()"></div>
+<div id="info-card">
+  <span class="close-btn" onclick="closeCard()">✕</span>
+  <div class="card-header">
+    <div class="card-icon-wrap">
+      <canvas id="card-icon" width="48" height="48"></canvas>
+    </div>
+    <div>
+      <h3 id="card-title"></h3>
+      <span class="card-tag" id="card-tag"></span>
+    </div>
+  </div>
+  <p id="card-desc"></p>
+</div>
+
+<div id="toast"></div>
+<div id="view-hint"></div>
+
+<script>
+// ===== CONFIG =====
+const TILE = 16;
+const MAP_W = 28;
+const MAP_H = 22;
+const SCALE = 2;
+const PX = TILE * SCALE;
+
+const canvas = document.getElementById('island');
+const ctx = canvas.getContext('2d');
+canvas.width = MAP_W * PX;
+canvas.height = MAP_H * PX;
+
+let currentView = 'outer';
+let frame = 0;
+let colaBlinkTimer = 0;
+let colaBlinking = false;
+
+// Coin spin animation
+let coinFrame = 0;
+
+// ===== MARIO PALETTE =====
+const C = {
+  sky: '#5c94fc',
+  skyLight: '#88b4fc',
+  
+  // Water (mario underwater style)
+  waterTop: '#2038a8',
+  waterMid: '#1828a0',
+  waterDeep: '#101880',
+  waterBubble: '#88c8f8',
+  waterShine: '#a8d8fc',
+  
+  // Ground bricks
+  brick: '#c84c0c',
+  brickDark: '#a03800',
+  brickLight: '#e87040',
+  brickLine: '#600800',
+  
+  // ? Block
+  qBlock: '#e8a020',
+  qBlockDark: '#b07000',
+  qBlockLight: '#f8d830',
+  qBlockShade: '#805000',
+  
+  // Used block
+  usedBlock: '#886830',
+  usedBlockDark: '#604818',
+  
+  // Ground / grass
+  groundBrown: '#c06800',
+  groundDark: '#804000',
+  
+  grassGreen: '#00a800',
+  grassDark: '#008000',
+  grassLight: '#48d848',
+  
+  // Pipe
+  pipeGreen: '#00a800',
+  pipeDark: '#006800',
+  pipeLight: '#58d858',
+  pipeOutline: '#003800',
+  
+  // Cloud
+  cloudWhite: '#fcfcfc',
+  cloudLight: '#e8e8e8',
+  cloudOutline: '#a8c8d8',
+  
+  // Coin
+  coinGold: '#f8b800',
+  coinDark: '#c87800',
+  coinLight: '#f8d878',
+  coinShine: '#f8f8a8',
+  
+  // Star
+  starYellow: '#f8d830',
+  starOrange: '#e8a020',
+  starEye: '#000',
+  
+  // Mushroom (1UP)
+  mushTop: '#00a800',
+  mushTopLight: '#48d848',
+  mushWhite: '#f8f8f8',
+  mushSpot: '#f8f8f8',
+  
+  // Bush / hills (mario style)
+  hillGreen: '#00a800',
+  hillDark: '#006000',
+  hillLight: '#48e048',
+  
+  // Cola character
+  colaHair: '#f1752d',
+  colaHairDark: '#c05820',
+  colaHairLight: '#f8a060',
+  colaSkin: '#fcd8b0',
+  colaSkinDark: '#e8b888',
+  colaEye: '#202020',
+  colaEyeWhite: '#ffffff',
+  colaBlush: '#f89898',
+  colaMouth: '#d84040',
+  colaDress: '#e04020',
+  colaDressDark: '#a82010',
+  colaDressLight: '#f06848',
+  colaOveralls: '#3868d0',
+  colaOverallsDark: '#2850a0',
+  colaShoe: '#5a3020',
+  
+  // Sand
+  sand: '#f8d878',
+  sandDark: '#d8b048',
+  
+  white: '#fcfcfc',
+  black: '#000000',
+};
+
+// ===== MAP GENERATION =====
+// 0=water, 1=shallow/sand, 2=ground(brick), 3=grass top, 4=grass body, 5=path
+function generateMap() {
+  const map = [];
+  for (let y = 0; y < MAP_H; y++) {
+    map[y] = [];
+    for (let x = 0; x < MAP_W; x++) {
+      const cx = MAP_W / 2, cy = MAP_H / 2 + 1;
+      const dx = x - cx, dy = (y - cy) * 1.1;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const angle = Math.atan2(dy, dx);
+      const wobble = 1.8 * Math.sin(angle * 3) + 1.2 * Math.cos(angle * 5 + 0.5) + 0.8 * Math.sin(angle * 7 + 1.5);
+      const radius = 8.5 + wobble;
+      
+      if (dist > radius + 1.5) {
+        map[y][x] = 0; // water
+      } else if (dist > radius + 0.3) {
+        map[y][x] = 1; // sand/beach
+      } else if (dist > radius - 1.0) {
+        map[y][x] = 3; // grass edge
+      } else {
+        map[y][x] = 4; // grass body
+      }
+    }
+  }
+  
+  // Add paths (mario style brick paths)
+  for (let x = 10; x <= 18; x++) {
+    if (map[12] && map[12][x] >= 3) map[12][x] = 5;
+  }
+  for (let y = 9; y <= 15; y++) {
+    if (map[y] && map[y][14] >= 3) map[y][14] = 5;
+  }
+  
+  return map;
+}
+
+const MAP = generateMap();
+
+// ===== CLOUDS =====
+const clouds = [
+  { x: 2, y: 1, size: 3 },
+  { x: 8, y: 2, size: 2 },
+  { x: 18, y: 1, size: 4 },
+  { x: 24, y: 2, size: 2 },
+  { x: 5, y: 3, size: 1 },
+  { x: 22, y: 3, size: 1 },
+];
+
+// ===== COINS (decorative floating) =====
+const coins = [
+  { x: 11, y: 8 },
+  { x: 13, y: 7 },
+  { x: 15, y: 8 },
+  { x: 17, y: 7 },
+  { x: 10, y: 14 },
+  { x: 18, y: 14 },
+];
+
+// ===== PIPES =====
+const pipes = [
+  { x: 8, y: 12, height: 2 },
+  { x: 20, y: 11, height: 3 },
+];
+
+// ===== BUSHES (mario style) =====
+const bushes = [
+  { x: 9, y: 14, size: 3 },
+  { x: 17, y: 15, size: 2 },
+  { x: 6, y: 11, size: 2 },
+  { x: 21, y: 13, size: 2 },
+];
+
+// ===== EXHIBITS (as ? Blocks) =====
+const exhibits = {
+  outer: [
+    { id: 'website', name: 'My First Portfolio', desc: '用 Cola 帮我从零搭了一个作品集网站，第一次拥有了自己的 .com。响应式设计，暗色主题，还有一个可爱的 404 页面。', x: 11, y: 10, icon: 'computer', tag: '网站' },
+    { id: 'translation', name: '三首里尔克', desc: '把最喜欢的三首里尔克从德语翻译成中文，Cola 帮我对照了五个译本。最后选了一版最接近呼吸节奏的。', x: 17, y: 10, icon: 'book', tag: '翻译' },
+    { id: 'dataviz', name: '我的阅读地图', desc: '把过去三年读的 127 本书做成了一张交互地图。可以按时间、主题、语言筛选，还能看到哪些书之间有引用关系。', x: 11, y: 14, icon: 'chart', tag: '可视化' },
+    { id: 'cat', name: '小橘', desc: '岛上的流浪猫，每天下午三点会出现在这里晒太阳。有时候会趴在水管上面睡觉。', x: 17, y: 14, icon: 'cat', tag: '居民' },
+  ],
+  inner: [
+    { id: 'home', name: 'Cola 的家', desc: 'Cola 的小角落。一张小床、一个塞满书的书架、窗台上还有一盆多肉。她说这里光线最好。', x: 12, y: 9, icon: 'home', tag: '住所' },
+    { id: 'diary', name: '心迹', desc: '"他连续三天在改那篇文章的标题，不是写不好，是还没找到感觉。我把五个版本都留着了。"\n—— Cola', x: 16, y: 9, icon: 'diary', tag: 'Cola 的笔记' },
+    { id: 'work', name: '工作文件', desc: 'Q2 计划.md\nCola Island 产品文档\n给投资人的信（草稿3）\n竞品分析-0422.xlsx', x: 12, y: 14, icon: 'folder', tag: '工作' },
+    { id: 'note', name: '便利贴', desc: '「记得给妈妈打电话」\n「周四牙医 3:30」\n「买猫粮！！」', x: 16, y: 14, icon: 'sticky', tag: '提醒' },
+  ]
+};
+
+// Cola position
+const cola = { x: 14, y: 11 };
+
+// ===== TILE DRAWING =====
+
+function drawSkyBg() {
+  // Gradient sky background
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, '#5c94fc');
+  grad.addColorStop(0.6, '#88b4fc');
+  grad.addColorStop(1, '#5c94fc');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function drawCloud(cx, cy, size) {
+  const ox = cx * PX, oy = cy * PX;
+  const s = SCALE;
+  // Mario-style rounded cloud
+  // Center puff
+  for (let i = 0; i < size; i++) {
+    const bx = ox + i * PX;
+    // Main body
+    ctx.fillStyle = C.cloudWhite;
+    for (let py = 4; py <= 12; py++) {
+      for (let px = 2; px <= 14; px++) {
+        ctx.fillRect(bx + px*s, oy + py*s, s, s);
+      }
+    }
+  }
+  // Top bumps
+  for (let i = 0; i < size; i++) {
+    const bx = ox + i * PX;
+    ctx.fillStyle = C.cloudWhite;
+    // top puff
+    for (let px = 4; px <= 12; px++) {
+      ctx.fillRect(bx + px*s, oy + 2*s, s, s*2);
+    }
+    for (let px = 6; px <= 10; px++) {
+      ctx.fillRect(bx + px*s, oy + 1*s, s, s);
+    }
+  }
+  // Eyes (on first segment)
+  if (size >= 2) {
+    const ex = ox + PX * Math.floor(size/2);
+    ctx.fillStyle = C.black;
+    ctx.fillRect(ex + 4*s, oy + 6*s, s*2, s*3);
+    ctx.fillRect(ex + 10*s, oy + 6*s, s*2, s*3);
+  }
+  // Bottom outline
+  ctx.fillStyle = C.cloudOutline;
+  for (let i = 0; i < size; i++) {
+    const bx = ox + i * PX;
+    for (let px = 2; px <= 14; px++) {
+      ctx.fillRect(bx + px*s, oy + 13*s, s, s);
+    }
+  }
+}
+
+function drawWaterTile(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  ctx.fillStyle = C.waterMid;
+  ctx.fillRect(ox, oy, PX, PX);
+  
+  // Animated wave pattern
+  const phase = frame * 0.04 + tx * 0.8 + ty * 0.5;
+  for (let py = 0; py < TILE; py++) {
+    for (let px = 0; px < TILE; px++) {
+      const wave = Math.sin(px * 0.5 + phase + py * 0.4);
+      if (wave > 0.7) {
+        ctx.fillStyle = C.waterShine;
+        ctx.fillRect(ox + px*s, oy + py*s, s, s);
+      } else if (wave > 0.3) {
+        ctx.fillStyle = C.waterTop;
+        ctx.fillRect(ox + px*s, oy + py*s, s, s);
+      }
+    }
+  }
+  
+  // Bubbles
+  if ((tx * 7 + ty * 13 + frame) % 80 < 2) {
+    const bx = ((tx * 5 + frame) % 12) + 2;
+    const by = ((ty * 3 + frame * 2) % 10) + 3;
+    ctx.fillStyle = C.waterBubble;
+    ctx.fillRect(ox + bx*s, oy + by*s, s, s);
+    ctx.fillRect(ox + (bx+1)*s, oy + (by-1)*s, s, s);
+  }
+}
+
+function drawSandTile(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  ctx.fillStyle = C.sand;
+  ctx.fillRect(ox, oy, PX, PX);
+  
+  // Texture dots
+  const seed = tx * 31 + ty * 17;
+  for (let i = 0; i < 6; i++) {
+    const px = ((seed + i * 11) % 14) + 1;
+    const py = ((seed + i * 7 + 3) % 14) + 1;
+    ctx.fillStyle = i % 2 === 0 ? C.sandDark : C.sand;
+    ctx.fillRect(ox + px*s, oy + py*s, s, s);
+  }
+}
+
+function drawGrassTile(tx, ty, isTop) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  
+  // Brown ground base
+  ctx.fillStyle = C.groundBrown;
+  ctx.fillRect(ox, oy, PX, PX);
+  
+  if (isTop) {
+    // Green grass on top half (mario style)
+    ctx.fillStyle = C.grassGreen;
+    ctx.fillRect(ox, oy, PX, PX * 0.7);
+    
+    // Grass texture
+    const seed = tx * 19 + ty * 23;
+    for (let i = 0; i < 5; i++) {
+      const px = ((seed + i * 9) % 14) + 1;
+      const py = ((seed + i * 7) % 8) + 1;
+      ctx.fillStyle = i % 2 === 0 ? C.grassLight : C.grassDark;
+      ctx.fillRect(ox + px*s, oy + py*s, s, s);
+    }
+    // Bottom edge transition to brown
+    ctx.fillStyle = C.groundBrown;
+    for (let px = 0; px < TILE; px++) {
+      if ((px + tx) % 3 === 0) {
+        ctx.fillRect(ox + px*s, oy + 11*s, s, s);
+      }
+    }
+  } else {
+    // Just green grass body
+    ctx.fillStyle = C.grassGreen;
+    ctx.fillRect(ox, oy, PX, PX);
+    const seed = tx * 37 + ty * 13;
+    for (let i = 0; i < 6; i++) {
+      const px = ((seed + i * 11) % 14) + 1;
+      const py = ((seed + i * 5 + 2) % 14) + 1;
+      ctx.fillStyle = i % 2 === 0 ? C.grassDark : C.grassLight;
+      ctx.fillRect(ox + px*s, oy + py*s, s, s);
+    }
+  }
+}
+
+function drawPathTile(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  
+  // Mario brick style
+  ctx.fillStyle = C.brick;
+  ctx.fillRect(ox, oy, PX, PX);
+  
+  // Brick lines (mortar)
+  ctx.fillStyle = C.brickLine;
+  // Horizontal lines
+  ctx.fillRect(ox, oy + 7*s, PX, s);
+  ctx.fillRect(ox, oy + 15*s, PX, s);
+  // Vertical lines (offset per row)
+  const offset = (ty % 2 === 0) ? 0 : 8;
+  ctx.fillRect(ox + (offset)*s, oy, s, 7*s);
+  ctx.fillRect(ox + (8 + offset)*s, oy, s, 7*s);
+  ctx.fillRect(ox + ((offset + 4) % 16)*s, oy + 8*s, s, 7*s);
+  ctx.fillRect(ox + ((offset + 12) % 16)*s, oy + 8*s, s, 7*s);
+  
+  // Highlights
+  ctx.fillStyle = C.brickLight;
+  ctx.fillRect(ox + 1*s, oy + 1*s, s*2, s);
+  ctx.fillRect(ox + 1*s, oy + 9*s, s*2, s);
+}
+
+// ===== ? BLOCK (for exhibits) =====
+function drawQuestionBlock(tx, ty, used) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  
+  // Bounce animation when near
+  const bounce = Math.sin(frame * 0.06 + tx + ty) * s * 0.5;
+  const by = oy + bounce;
+  
+  if (used) {
+    // Used/empty block
+    ctx.fillStyle = C.usedBlock;
+    ctx.fillRect(ox, by, PX, PX);
+    ctx.fillStyle = C.usedBlockDark;
+    ctx.fillRect(ox, by, PX, s);
+    ctx.fillRect(ox, by, s, PX);
+    ctx.fillRect(ox + 15*s, by, s, PX);
+    ctx.fillRect(ox, by + 15*s, PX, s);
+    return;
+  }
+  
+  // ? Block body
+  ctx.fillStyle = C.qBlock;
+  ctx.fillRect(ox, by, PX, PX);
+  
+  // Border (dark)
+  ctx.fillStyle = C.qBlockDark;
+  ctx.fillRect(ox, by, PX, s);
+  ctx.fillRect(ox, by, s, PX);
+  ctx.fillRect(ox, by + 15*s, PX, s);
+  ctx.fillRect(ox + 15*s, by, s, PX);
+  
+  // Inner border (light)
+  ctx.fillStyle = C.qBlockLight;
+  ctx.fillRect(ox + s, by + s, PX - 2*s, s);
+  ctx.fillRect(ox + s, by + s, s, PX - 2*s);
+  
+  // Shadow
+  ctx.fillStyle = C.qBlockShade;
+  ctx.fillRect(ox + s, by + 14*s, 14*s, s);
+  ctx.fillRect(ox + 14*s, by + s, s, 14*s);
+  
+  // Question mark
+  ctx.fillStyle = C.qBlockShade;
+  // ?  shape
+  ctx.fillRect(ox + 6*s, by + 4*s, s*4, s);
+  ctx.fillRect(ox + 5*s, by + 4*s, s, s*2);
+  ctx.fillRect(ox + 10*s, by + 4*s, s, s*2);
+  ctx.fillRect(ox + 9*s, by + 6*s, s*2, s);
+  ctx.fillRect(ox + 8*s, by + 7*s, s*2, s);
+  ctx.fillRect(ox + 7*s, by + 8*s, s*2, s*2);
+  // Dot
+  ctx.fillRect(ox + 7*s, by + 11*s, s*2, s*2);
+  
+  // Shine (animated)
+  if ((frame + tx * 5 + ty * 3) % 40 < 10) {
+    ctx.fillStyle = C.white;
+    ctx.fillRect(ox + 3*s, by + 3*s, s, s);
+  }
+}
+
+// ===== COIN =====
+function drawCoin(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  
+  // Spinning animation
+  const spin = Math.sin(frame * 0.08 + tx + ty);
+  const width = Math.abs(spin);
+  const coinW = Math.max(2, Math.round(width * 6));
+  const startX = 8 - Math.floor(coinW / 2);
+  
+  // Float bob
+  const bob = Math.sin(frame * 0.05 + tx * 2 + ty) * 2;
+  
+  ctx.fillStyle = C.coinGold;
+  for (let py = 4; py <= 12; py++) {
+    for (let px = startX; px < startX + coinW; px++) {
+      // Round shape
+      const dy = py - 8;
+      const maxW = coinW * (1 - (dy*dy) / 25);
+      if (px >= startX + (coinW - maxW)/2 && px < startX + (coinW + maxW)/2) {
+        ctx.fillStyle = (px <= startX + 1) ? C.coinLight : (px >= startX + coinW - 2) ? C.coinDark : C.coinGold;
+        ctx.fillRect(ox + px*s, oy + py*s + bob, s, s);
+      }
+    }
+  }
+  // Shine
+  if (spin > 0.5) {
+    ctx.fillStyle = C.coinShine;
+    ctx.fillRect(ox + (startX+1)*s, oy + 5*s + bob, s, s*2);
+  }
+}
+
+// ===== PIPE =====
+function drawPipe(tx, ty, height) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  
+  // Pipe top (wider)
+  ctx.fillStyle = C.pipeOutline;
+  ctx.fillRect(ox + 1*s, oy + 2*s, 14*s, 6*s);
+  ctx.fillStyle = C.pipeGreen;
+  ctx.fillRect(ox + 2*s, oy + 3*s, 12*s, 4*s);
+  ctx.fillStyle = C.pipeLight;
+  ctx.fillRect(ox + 3*s, oy + 3*s, 3*s, 4*s);
+  ctx.fillStyle = C.pipeDark;
+  ctx.fillRect(ox + 10*s, oy + 3*s, 3*s, 4*s);
+  
+  // Pipe body (narrower, extends down)
+  for (let h = 1; h < height; h++) {
+    const by = oy + h * PX;
+    ctx.fillStyle = C.pipeOutline;
+    ctx.fillRect(ox + 3*s, by, 10*s, PX);
+    ctx.fillStyle = C.pipeGreen;
+    ctx.fillRect(ox + 4*s, by, 8*s, PX);
+    ctx.fillStyle = C.pipeLight;
+    ctx.fillRect(ox + 4*s, by, 2*s, PX);
+    ctx.fillStyle = C.pipeDark;
+    ctx.fillRect(ox + 10*s, by, 2*s, PX);
+  }
+}
+
+// ===== BUSH (mario style) =====
+function drawBush(tx, ty, size) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  
+  for (let i = 0; i < size; i++) {
+    const bx = ox + i * PX;
+    // Body
+    ctx.fillStyle = C.hillGreen;
+    for (let py = 5; py <= 14; py++) {
+      for (let px = 1; px <= 15; px++) {
+        ctx.fillRect(bx + px*s, oy + py*s, s, s);
+      }
+    }
+    // Rounded top
+    ctx.fillStyle = C.hillGreen;
+    for (let px = 3; px <= 13; px++) {
+      ctx.fillRect(bx + px*s, oy + 3*s, s, s*2);
+    }
+    for (let px = 5; px <= 11; px++) {
+      ctx.fillRect(bx + px*s, oy + 2*s, s, s);
+    }
+  }
+  
+  // Highlight
+  ctx.fillStyle = C.hillLight;
+  ctx.fillRect(ox + 5*s, oy + 4*s, s*2, s*2);
+  if (size > 1) {
+    ctx.fillRect(ox + PX + 5*s, oy + 4*s, s*2, s*2);
+  }
+  
+  // Eyes (if big enough)
+  if (size >= 2) {
+    const ex = ox + Math.floor(size/2) * PX;
+    ctx.fillStyle = C.black;
+    ctx.fillRect(ex + 4*s, oy + 7*s, s, s*2);
+    ctx.fillRect(ex + 11*s, oy + 7*s, s, s*2);
+  }
+}
+
+// ===== COLA CHARACTER (Mario proportions, girl, orange hair) =====
+function drawCola(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  const blink = colaBlinking;
+  
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.fillRect(ox + 4*s, oy + 30*s, s*8, s*2);
+  
+  // The character is 16 wide × 24 tall (uses 1.5 tiles height)
+  // Adjust offset so she stands on the tile
+  const baseY = oy - PX * 0.4;
+  
+  // === HAIR (back/ponytail) ===
+  ctx.fillStyle = C.colaHair;
+  ctx.fillRect(ox + 10*s, baseY + 3*s, s*3, s*8);
+  ctx.fillRect(ox + 11*s, baseY + 11*s, s*2, s*4);
+  ctx.fillRect(ox + 12*s, baseY + 14*s, s, s*2);
+  // Hair tie
+  ctx.fillStyle = '#f8d830'; // yellow ribbon like mario star
+  ctx.fillRect(ox + 10*s, baseY + 5*s, s, s);
+  ctx.fillRect(ox + 11*s, baseY + 5*s, s, s);
+  
+  // === HEAD ===
+  ctx.fillStyle = C.colaSkin;
+  const headPixels = [
+    [5,3],[6,3],[7,3],[8,3],[9,3],[10,3],
+    [4,4],[5,4],[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],
+    [4,5],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5],[11,5],
+    [4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[10,6],[11,6],
+    [4,7],[5,7],[6,7],[7,7],[8,7],[9,7],[10,7],[11,7],
+    [5,8],[6,8],[7,8],[8,8],[9,8],[10,8],
+  ];
+  headPixels.forEach(([x,y]) => {
+    ctx.fillStyle = C.colaSkin;
+    ctx.fillRect(ox + x*s, baseY + y*s, s, s);
+  });
+  
+  // === HAIR (bangs - on top of head) ===
+  ctx.fillStyle = C.colaHair;
+  const bangs = [
+    [5,1],[6,1],[7,1],[8,1],[9,1],[10,1],
+    [4,2],[5,2],[6,2],[7,2],[8,2],[9,2],[10,2],[11,2],
+    [4,3],[5,3],[11,3],
+    [4,4],
+  ];
+  bangs.forEach(([x,y]) => {
+    ctx.fillStyle = C.colaHair;
+    ctx.fillRect(ox + x*s, baseY + y*s, s, s);
+  });
+  // Hair highlight
+  ctx.fillStyle = C.colaHairLight;
+  ctx.fillRect(ox + 7*s, baseY + 1*s, s*2, s);
+  ctx.fillRect(ox + 6*s, baseY + 2*s, s, s);
+  
+  // Hair top tuft (like mario's cap shape but hair)
+  ctx.fillStyle = C.colaHair;
+  ctx.fillRect(ox + 6*s, baseY + 0*s, s*4, s);
+  ctx.fillStyle = C.colaHairDark;
+  ctx.fillRect(ox + 7*s, baseY + 0*s, s, s);
+  
+  // === EYES ===
+  if (!blink) {
+    ctx.fillStyle = C.colaEyeWhite;
+    ctx.fillRect(ox + 5*s, baseY + 5*s, s*2, s*2);
+    ctx.fillRect(ox + 9*s, baseY + 5*s, s*2, s*2);
+    ctx.fillStyle = C.colaEye;
+    ctx.fillRect(ox + 6*s, baseY + 5*s, s, s*2);
+    ctx.fillRect(ox + 9*s, baseY + 5*s, s, s*2);
+    // Shine
+    ctx.fillStyle = C.white;
+    ctx.fillRect(ox + 5*s, baseY + 5*s, s, s);
+    ctx.fillRect(ox + 10*s, baseY + 5*s, s, s);
+  } else {
+    ctx.fillStyle = C.colaEye;
+    ctx.fillRect(ox + 5*s, baseY + 6*s, s*2, s);
+    ctx.fillRect(ox + 9*s, baseY + 6*s, s*2, s);
+  }
+  
+  // === BLUSH ===
+  ctx.fillStyle = C.colaBlush;
+  ctx.fillRect(ox + 4*s, baseY + 7*s, s, s);
+  ctx.fillRect(ox + 11*s, baseY + 7*s, s, s);
+  
+  // === MOUTH ===
+  ctx.fillStyle = C.colaMouth;
+  ctx.fillRect(ox + 7*s, baseY + 7*s, s*2, s);
+  
+  // === CAP / HAIR ACCESSORY (small crown like ? block) ===
+  // skip — hair is her signature
+  
+  // === BODY (overalls + red shirt, mario-homage but girly) ===
+  // Red top
+  ctx.fillStyle = C.colaDress;
+  const shirt = [
+    [5,9],[6,9],[7,9],[8,9],[9,9],[10,9],
+    [4,10],[5,10],[6,10],[7,10],[8,10],[9,10],[10,10],[11,10],
+    [4,11],[5,11],[6,11],[7,11],[8,11],[9,11],[10,11],[11,11],
+  ];
+  shirt.forEach(([x,y]) => {
+    ctx.fillStyle = C.colaDress;
+    ctx.fillRect(ox + x*s, baseY + y*s, s, s);
+  });
+  // Shirt highlights
+  ctx.fillStyle = C.colaDressLight;
+  ctx.fillRect(ox + 7*s, baseY + 9*s, s*2, s);
+  
+  // Blue overalls (skirt version)
+  ctx.fillStyle = C.colaOveralls;
+  const overalls = [
+    [5,12],[6,12],[7,12],[8,12],[9,12],[10,12],
+    [4,13],[5,13],[6,13],[7,13],[8,13],[9,13],[10,13],[11,13],
+    [4,14],[5,14],[6,14],[7,14],[8,14],[9,14],[10,14],[11,14],
+    [5,15],[6,15],[7,15],[8,15],[9,15],[10,15],
+    [5,16],[6,16],[7,16],[8,16],[9,16],[10,16],
+  ];
+  overalls.forEach(([x,y]) => {
+    ctx.fillStyle = C.colaOveralls;
+    ctx.fillRect(ox + x*s, baseY + y*s, s, s);
+  });
+  // Overall straps
+  ctx.fillStyle = C.colaOveralls;
+  ctx.fillRect(ox + 6*s, baseY + 10*s, s, s*2);
+  ctx.fillRect(ox + 9*s, baseY + 10*s, s, s*2);
+  // Buttons (gold like coins)
+  ctx.fillStyle = C.coinGold;
+  ctx.fillRect(ox + 6*s, baseY + 12*s, s, s);
+  ctx.fillRect(ox + 9*s, baseY + 12*s, s, s);
+  // Overall dark
+  ctx.fillStyle = C.colaOverallsDark;
+  ctx.fillRect(ox + 5*s, baseY + 15*s, s, s*2);
+  ctx.fillRect(ox + 10*s, baseY + 15*s, s, s*2);
+  
+  // === ARMS (skin) ===
+  ctx.fillStyle = C.colaSkin;
+  ctx.fillRect(ox + 3*s, baseY + 10*s, s, s*3);
+  ctx.fillRect(ox + 12*s, baseY + 10*s, s, s*3);
+  // Hands (waving slightly)
+  const wave = Math.sin(frame * 0.06) > 0.5;
+  ctx.fillRect(ox + 3*s, baseY + (wave ? 9 : 13)*s, s, s);
+  ctx.fillRect(ox + 12*s, baseY + 13*s, s, s);
+  
+  // === LEGS ===
+  ctx.fillStyle = C.colaSkin;
+  ctx.fillRect(ox + 5*s, baseY + 17*s, s*2, s*3);
+  ctx.fillRect(ox + 9*s, baseY + 17*s, s*2, s*3);
+  
+  // === SHOES (brown mario-style) ===
+  ctx.fillStyle = C.colaShoe;
+  ctx.fillRect(ox + 4*s, baseY + 20*s, s*3, s*2);
+  ctx.fillRect(ox + 9*s, baseY + 20*s, s*3, s*2);
+}
+
+// ===== INNER ISLAND EXTRAS =====
+
+function drawMarioHouse(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  
+  // House with ? block style roof (mario-themed)
+  // Walls (brick pattern)
+  ctx.fillStyle = '#f8e8c8';
+  ctx.fillRect(ox + 2*s, oy + 10*s, s*12, s*12);
+  // Brick lines on wall
+  ctx.fillStyle = '#e8d0a0';
+  ctx.fillRect(ox + 2*s, oy + 14*s, s*12, s);
+  ctx.fillRect(ox + 2*s, oy + 18*s, s*12, s);
+  ctx.fillRect(ox + 8*s, oy + 10*s, s, s*4);
+  ctx.fillRect(ox + 5*s, oy + 15*s, s, s*3);
+  ctx.fillRect(ox + 11*s, oy + 15*s, s, s*3);
+  
+  // Roof (? block gold)
+  ctx.fillStyle = C.qBlock;
+  const roofPixels = [
+    [7,4],[8,4],[9,4],
+    [6,5],[7,5],[8,5],[9,5],[10,5],
+    [5,6],[6,6],[7,6],[8,6],[9,6],[10,6],[11,6],
+    [4,7],[5,7],[6,7],[7,7],[8,7],[9,7],[10,7],[11,7],[12,7],
+    [3,8],[4,8],[5,8],[6,8],[7,8],[8,8],[9,8],[10,8],[11,8],[12,8],[13,8],
+    [2,9],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9],[10,9],[11,9],[12,9],[13,9],[14,9],
+  ];
+  roofPixels.forEach(([x,y]) => {
+    ctx.fillStyle = (x + y) % 2 === 0 ? C.qBlock : C.qBlockLight;
+    ctx.fillRect(ox + x*s, oy + y*s, s, s);
+  });
+  // Roof border
+  ctx.fillStyle = C.qBlockDark;
+  ctx.fillRect(ox + 2*s, oy + 9*s + s, s*12, s);
+  
+  // Door (pipe green)
+  ctx.fillStyle = C.pipeGreen;
+  ctx.fillRect(ox + 6*s, oy + 16*s, s*4, s*6);
+  ctx.fillStyle = C.pipeDark;
+  ctx.fillRect(ox + 6*s, oy + 16*s, s, s*6);
+  ctx.fillStyle = C.pipeLight;
+  ctx.fillRect(ox + 9*s, oy + 16*s, s, s*6);
+  // Doorknob (coin)
+  ctx.fillStyle = C.coinGold;
+  ctx.fillRect(ox + 9*s, oy + 19*s, s, s);
+  
+  // Window
+  ctx.fillStyle = '#80c8f8';
+  ctx.fillRect(ox + 3*s, oy + 12*s, s*3, s*3);
+  ctx.fillRect(ox + 10*s, oy + 12*s, s*3, s*3);
+  // Window frame
+  ctx.fillStyle = '#604020';
+  ctx.fillRect(ox + 4*s, oy + 12*s, s, s*3);
+  ctx.fillRect(ox + 3*s, oy + 13*s, s*3, s);
+  ctx.fillRect(ox + 11*s, oy + 12*s, s, s*3);
+  ctx.fillRect(ox + 10*s, oy + 13*s, s*3, s);
+  // Window glow
+  ctx.fillStyle = '#f8e070';
+  ctx.fillRect(ox + 3*s, oy + 12*s, s, s);
+  ctx.fillRect(ox + 10*s, oy + 12*s, s, s);
+  
+  // Chimney
+  ctx.fillStyle = C.brick;
+  ctx.fillRect(ox + 11*s, oy + 3*s, s*2, s*4);
+  // Smoke
+  if (frame % 50 < 25) {
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillRect(ox + 11*s, oy + 2*s, s, s);
+    ctx.fillRect(ox + 12*s, oy + 1*s, s, s);
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.fillRect(ox + 12*s, oy + 2*s, s, s);
+    ctx.fillRect(ox + 11*s, oy + 1*s, s, s);
+  }
+  
+  // Star on top of roof
+  ctx.fillStyle = C.starYellow;
+  ctx.fillRect(ox + 8*s, oy + 3*s, s, s);
+  ctx.fillRect(ox + 7*s, oy + 4*s, s*3, s);
+}
+
+function drawBookshelf(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  // Wooden frame (brick brown)
+  ctx.fillStyle = '#6a4020';
+  ctx.fillRect(ox + 2*s, oy + 3*s, s*12, s*13);
+  ctx.fillStyle = '#8a5830';
+  ctx.fillRect(ox + 3*s, oy + 4*s, s*10, s*11);
+  // Shelves
+  ctx.fillStyle = '#6a4020';
+  ctx.fillRect(ox + 3*s, oy + 7*s, s*10, s);
+  ctx.fillRect(ox + 3*s, oy + 11*s, s*10, s);
+  // Books (mario-colored)
+  const bookC = ['#e04020','#3868d0','#48b848','#f8d830','#a040c0','#f87038'];
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = bookC[i];
+    ctx.fillRect(ox + (4+i*3)*s, oy + 4*s, s*2, s*3);
+    ctx.fillStyle = bookC[i+3];
+    ctx.fillRect(ox + (4+i*3)*s, oy + 8*s, s*2, s*3);
+  }
+  // Mushroom decoration on top
+  ctx.fillStyle = C.mushTop;
+  ctx.fillRect(ox + 6*s, oy + 1*s, s*4, s*2);
+  ctx.fillStyle = C.mushWhite;
+  ctx.fillRect(ox + 7*s, oy + 2*s, s*2, s);
+  ctx.fillRect(ox + 6*s, oy + 3*s, s*4, s);
+}
+
+function drawBed(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  // Mario-themed bed
+  ctx.fillStyle = '#6a4020';
+  ctx.fillRect(ox + 2*s, oy + 8*s, s*12, s*7);
+  // Mattress
+  ctx.fillStyle = '#f8f0e0';
+  ctx.fillRect(ox + 3*s, oy + 9*s, s*10, s*5);
+  // Pillow (white with star)
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(ox + 3*s, oy + 9*s, s*4, s*2);
+  ctx.fillStyle = C.starYellow;
+  ctx.fillRect(ox + 4*s, oy + 9*s, s*2, s);
+  // Blanket (red like mario)
+  ctx.fillStyle = '#e04020';
+  ctx.fillRect(ox + 3*s, oy + 11*s, s*10, s*3);
+  ctx.fillStyle = '#c03018';
+  ctx.fillRect(ox + 3*s, oy + 11*s, s*10, s);
+  // Headboard
+  ctx.fillStyle = '#503018';
+  ctx.fillRect(ox + 2*s, oy + 7*s, s*12, s*2);
+}
+
+// ===== OUTER ISLAND EXTRA DECORATIONS =====
+
+function drawStarDecor(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  const bob = Math.sin(frame * 0.05 + tx) * 2;
+  // Star (mario super star)
+  ctx.fillStyle = C.starYellow;
+  const star = [
+    [7,3],[8,3],
+    [6,4],[7,4],[8,4],[9,4],
+    [5,5],[6,5],[7,5],[8,5],[9,5],[10,5],
+    [4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[10,6],[11,6],
+    [5,7],[6,7],[7,7],[8,7],[9,7],[10,7],
+    [5,8],[6,8],[7,8],[8,8],[9,8],[10,8],
+    [4,9],[5,9],[6,9],[9,9],[10,9],[11,9],
+    [4,10],[5,10],[10,10],[11,10],
+  ];
+  star.forEach(([x,y]) => {
+    ctx.fillStyle = ((x+y) % 2 === 0) ? C.starYellow : C.starOrange;
+    ctx.fillRect(ox + x*s, oy + y*s + bob, s, s);
+  });
+  // Eyes
+  ctx.fillStyle = C.black;
+  ctx.fillRect(ox + 6*s, oy + 6*s + bob, s, s);
+  ctx.fillRect(ox + 9*s, oy + 6*s + bob, s, s);
+}
+
+function drawMushroomDecor(tx, ty) {
+  const ox = tx * PX, oy = ty * PX;
+  const s = SCALE;
+  // 1UP mushroom
+  // Stem
+  ctx.fillStyle = C.mushWhite;
+  ctx.fillRect(ox + 6*s, oy + 10*s, s*4, s*4);
+  // Cap
+  ctx.fillStyle = C.mushTop;
+  const cap = [
+    [5,5],[6,5],[7,5],[8,5],[9,5],[10,5],
+    [4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[10,6],[11,6],
+    [4,7],[5,7],[6,7],[7,7],[8,7],[9,7],[10,7],[11,7],
+    [4,8],[5,8],[6,8],[7,8],[8,8],[9,8],[10,8],[11,8],
+    [5,9],[6,9],[7,9],[8,9],[9,9],[10,9],
+  ];
+  cap.forEach(([x,y]) => {
+    ctx.fillStyle = C.mushTop;
+    ctx.fillRect(ox + x*s, oy + y*s, s, s);
+  });
+  // White spots
+  ctx.fillStyle = C.mushWhite;
+  ctx.fillRect(ox + 5*s, oy + 6*s, s*2, s*2);
+  ctx.fillRect(ox + 9*s, oy + 6*s, s*2, s*2);
+  ctx.fillRect(ox + 7*s, oy + 8*s, s*2, s);
+  // Eyes
+  ctx.fillStyle = C.black;
+  ctx.fillRect(ox + 6*s, oy + 11*s, s, s);
+  ctx.fillRect(ox + 9*s, oy + 11*s, s, s);
+}
+
+// ===== MAIN RENDER =====
+function render() {
+  // Sky background
+  drawSkyBg();
+  
+  // Draw clouds (behind everything)
+  clouds.forEach(c => drawCloud(c.x, c.y, c.size));
+  
+  // Draw map tiles
+  for (let ty = 0; ty < MAP_H; ty++) {
+    for (let tx = 0; tx < MAP_W; tx++) {
+      const tile = MAP[ty][tx];
+      if (tile === 0) drawWaterTile(tx, ty);
+      else if (tile === 1) drawSandTile(tx, ty);
+      else if (tile === 3) drawGrassTile(tx, ty, true);
+      else if (tile === 4) drawGrassTile(tx, ty, false);
+      else if (tile === 5) drawPathTile(tx, ty);
+    }
+  }
+  
+  // Draw bushes
+  bushes.forEach(b => drawBush(b.x, b.y, b.size));
+  
+  if (currentView === 'outer') {
+    // Pipes
+    pipes.forEach(p => drawPipe(p.x, p.y, p.height));
+    
+    // Floating coins
+    coins.forEach(c => drawCoin(c.x, c.y));
+    
+    // Extra decorations
+    drawStarDecor(20, 8);
+    drawMushroomDecor(9, 9);
+    
+    // ? Block exhibits
+    exhibits.outer.forEach(ex => drawQuestionBlock(ex.x, ex.y, false));
+    
+  } else {
+    // Inner island
+    drawMarioHouse(13, 7);
+    drawBookshelf(18, 10);
+    drawBed(10, 13);
+    
+    // Pipes as decoration
+    drawPipe(19, 14, 2);
+    
+    // ? Block exhibits
+    exhibits.inner.forEach(ex => drawQuestionBlock(ex.x, ex.y, false));
+    
+    // Cola character
+    drawCola(cola.x, cola.y);
+    
+    // Some coins near cola
+    drawCoin(13, 12);
+    drawCoin(15, 12);
+  }
+  
+  // Update frame
+  frame++;
+  
+  // Blink
+  colaBlinkTimer++;
+  if (colaBlinkTimer > 150) {
+    colaBlinking = true;
+    if (colaBlinkTimer > 158) {
+      colaBlinking = false;
+      colaBlinkTimer = 0;
+    }
+  }
+  
+  requestAnimationFrame(render);
+}
+
+// ===== INTERACTION =====
+function getExhibitAt(mx, my) {
+  const list = exhibits[currentView];
+  const tileX = Math.floor(mx / PX);
+  const tileY = Math.floor(my / PX);
+  return list.find(ex => ex.x === tileX && ex.y === tileY);
+}
+
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
+  
+  const ex = getExhibitAt(mx, my);
+  if (ex) showCard(ex);
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
+  const ex = getExhibitAt(mx, my);
+  canvas.style.cursor = ex ? 'pointer' : 'default';
+});
+
+function showCard(ex) {
+  document.getElementById('card-title').textContent = ex.name;
+  document.getElementById('card-desc').textContent = ex.desc;
+  document.getElementById('card-tag').textContent = ex.tag;
+  
+  // Draw icon
+  const iconCanvas = document.getElementById('card-icon');
+  const tCtx = iconCanvas.getContext('2d');
+  tCtx.clearRect(0, 0, 48, 48);
+  const s = 3;
+  
+  // Draw a ? block with the item icon
+  tCtx.fillStyle = C.qBlock;
+  tCtx.fillRect(0, 0, 48, 48);
+  tCtx.fillStyle = C.qBlockLight;
+  tCtx.fillRect(0, 0, 48, s);
+  tCtx.fillRect(0, 0, s, 48);
+  tCtx.fillStyle = C.qBlockDark;
+  tCtx.fillRect(0, 45, 48, s);
+  tCtx.fillRect(45, 0, s, 48);
+  
+  // Icon inside
+  switch(ex.icon) {
+    case 'computer':
+      tCtx.fillStyle = '#2c3e50';
+      tCtx.fillRect(4*s, 4*s, 8*s, 5*s);
+      tCtx.fillStyle = '#1a8adb';
+      tCtx.fillRect(5*s, 5*s, 6*s, 3*s);
+      tCtx.fillStyle = '#7f8c8d';
+      tCtx.fillRect(7*s, 9*s, 2*s, 2*s);
+      tCtx.fillRect(5*s, 11*s, 6*s, s);
+      break;
+    case 'book':
+      tCtx.fillStyle = '#8e44ad';
+      tCtx.fillRect(4*s, 3*s, 8*s, 10*s);
+      tCtx.fillStyle = '#fef9e7';
+      tCtx.fillRect(5*s, 3*s, 6*s, 9*s);
+      tCtx.fillStyle = '#6c3483';
+      tCtx.fillRect(4*s, 3*s, s, 10*s);
+      break;
+    case 'chart':
+      tCtx.fillStyle = '#3498db';
+      tCtx.fillRect(4*s, 8*s, 2*s, 4*s);
+      tCtx.fillStyle = '#2ecc71';
+      tCtx.fillRect(7*s, 5*s, 2*s, 7*s);
+      tCtx.fillStyle = '#f1752d';
+      tCtx.fillRect(10*s, 6*s, 2*s, 6*s);
+      break;
+    case 'cat':
+      tCtx.fillStyle = '#f1752d';
+      tCtx.fillRect(5*s, 6*s, 6*s, 5*s);
+      tCtx.fillRect(4*s, 5*s, 2*s, s);
+      tCtx.fillRect(10*s, 5*s, 2*s, s);
+      tCtx.fillStyle = '#2ecc71';
+      tCtx.fillRect(6*s, 7*s, s, s);
+      tCtx.fillRect(9*s, 7*s, s, s);
+      break;
+    case 'home':
+      tCtx.fillStyle = '#f8e8c8';
+      tCtx.fillRect(4*s, 7*s, 8*s, 5*s);
+      tCtx.fillStyle = C.qBlockDark;
+      for (let i = 0; i < 4; i++) tCtx.fillRect((6-i)*s, (6-i)*s, (4+i*2)*s, s);
+      tCtx.fillStyle = C.pipeGreen;
+      tCtx.fillRect(7*s, 9*s, 2*s, 3*s);
+      break;
+    case 'diary':
+      tCtx.fillStyle = '#d4a06a';
+      tCtx.fillRect(4*s, 3*s, 8*s, 10*s);
+      tCtx.fillStyle = '#e04050';
+      tCtx.fillRect(7*s, 6*s, 2*s, 2*s);
+      tCtx.fillStyle = '#8a5030';
+      tCtx.fillRect(4*s, 8*s, 8*s, s);
+      break;
+    case 'folder':
+      tCtx.fillStyle = '#e8b850';
+      tCtx.fillRect(3*s, 6*s, 10*s, 7*s);
+      tCtx.fillStyle = '#d4a040';
+      tCtx.fillRect(3*s, 5*s, 4*s, s);
+      tCtx.fillStyle = '#fff';
+      tCtx.fillRect(5*s, 8*s, 5*s, 3*s);
+      break;
+    case 'sticky':
+      tCtx.fillStyle = '#f8e858';
+      tCtx.fillRect(3*s, 3*s, 10*s, 10*s);
+      tCtx.fillStyle = '#4a4a4a';
+      tCtx.fillRect(5*s, 5*s, 6*s, s);
+      tCtx.fillRect(5*s, 7*s, 5*s, s);
+      tCtx.fillRect(5*s, 9*s, 4*s, s);
+      break;
+  }
+  
+  const card = document.getElementById('info-card');
+  card.style.display = 'block';
+  document.getElementById('overlay').style.display = 'block';
+  requestAnimationFrame(() => card.classList.add('show'));
+}
+
+function closeCard() {
+  const card = document.getElementById('info-card');
+  card.classList.remove('show');
+  setTimeout(() => {
+    card.style.display = 'none';
+    document.getElementById('overlay').style.display = 'none';
+  }, 200);
+}
+
+// ===== VIEW SWITCHING =====
+function switchView(view) {
+  currentView = view;
+  document.getElementById('btn-inner').classList.toggle('active', view === 'inner');
+  document.getElementById('btn-outer').classList.toggle('active', view === 'outer');
+  document.getElementById('exhibit-count').textContent = exhibits[view].length;
+  document.getElementById('view-hint').textContent = view === 'inner'
+    ? '🔒 WORLD 1-2 — 只有你和 Cola 能看到'
+    : '🌏 WORLD 1-1 — 访客看到的样子';
+}
+
+// ===== SHARE =====
+function shareIsland() {
+  const url = 'https://island.cola.so/vincent';
+  navigator.clipboard.writeText(url).then(() => {
+    showToast('⭐ 1UP! 已复制: ' + url);
+  }).catch(() => {
+    showToast('⭐ ' + url);
+  });
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; }, 3000);
+}
+
+// ===== RESPONSIVE =====
+function resizeCanvas() {
+  const container = document.getElementById('canvas-container');
+  const maxW = container.clientWidth - 24;
+  const maxH = container.clientHeight - 12;
+  const natW = canvas.width;
+  const natH = canvas.height;
+  const ratio = Math.min(maxW / natW, maxH / natH, 1);
+  canvas.style.width = (natW * ratio) + 'px';
+  canvas.style.height = (natH * ratio) + 'px';
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ===== INIT =====
+switchView('outer');
+render();
+</script>
+</body>
+</html>
